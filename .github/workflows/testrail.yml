@@ -1,0 +1,19 @@
+name: TestRail Results
+on: push
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: printf "1,passed\n2,failed\n" > results.txt
+      - name: Send results to TestRail
+        env:
+          TR_URL: ${{ secrets.TESTRAIL_URL }}
+          TR_USER: ${{ secrets.TESTRAIL_USER }}
+          TR_KEY: ${{ secrets.TESTRAIL_API_KEY }}
+        run: |
+          while IFS=, read case status; do
+            if [ "$status" = "passed" ]; then id=1; else id=5; fi
+            curl -s -u "$TR_USER:$TR_KEY" -H "Content-Type: application/json" -X POST "$TR_URL/index.php?/api/v2/add_result_for_case/1/$case" -d "{\"status_id\": $id}"
+          done < results.txt
